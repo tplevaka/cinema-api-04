@@ -1,0 +1,463 @@
+@base = http://127.0.0.1:3000
+@missing = 00000000-0000-4000-8000-000000000001
+@filmId = {{film.response.body.$.id}}
+@hallId = {{hall.response.body.$.id}}
+@showId = {{show.response.body.$.id}}
+@orderId = {{order.response.body.$.id}}
+@extraFilmId = {{extraFilm.response.body.$.id}}
+@extraHallId = {{extraHall.response.body.$.id}}
+
+@user = {{rotated.response.body.$.accessToken}}
+@admin = {{manager.response.body.$.accessToken}}
+@other = {{second.response.body.$.accessToken}}
+### 400 auth/register
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{"email":"x","password":"x"}
+
+### 201 auth/register
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{"email":"viewer@example.org","password":"cinema-test","role":"admin"}
+
+### 409 auth/register
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{"email":"viewer@example.org","password":"cinema-test","role":"admin"}
+
+### 201 auth/register
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{"email":"other@example.org","password":"cinema-test","role":"admin"}
+
+### 401 auth/login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"email":"unknown@example.org","password":"cinema-test","role":"admin"}
+
+### 401 auth/login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"email":"viewer@example.org","password":"cinema-wrong","role":"admin"}
+
+### 200 auth/login
+# @name first
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"email":"viewer@example.org","password":"cinema-test","role":"admin"}
+
+### 200 auth/login
+# @name second
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"email":"other@example.org","password":"cinema-test","role":"admin"}
+
+### 200 auth/login
+# @name manager
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"email":"{{$dotenv ADMIN_EMAIL}}","password":"{{$dotenv ADMIN_PASSWORD}}"}
+
+### 200 auth/refresh
+# @name rotated
+POST {{base}}/auth/refresh
+Content-Type: application/json
+
+{"refreshToken":"{{first.response.body.$.refreshToken}}"}
+
+### 401 auth/refresh
+POST {{base}}/auth/refresh
+Content-Type: application/json
+
+{"refreshToken":"{{first.response.body.$.refreshToken}}"}
+
+### 401 auth/refresh
+POST {{base}}/auth/refresh
+Content-Type: application/json
+
+{"refreshToken":"invalid"}
+
+### 401 auth/me
+GET {{base}}/auth/me
+
+### 200 auth/me
+GET {{base}}/auth/me
+Authorization: Bearer {{user}}
+
+### 401 bookings
+GET {{base}}/bookings
+
+### 403 bookings
+GET {{base}}/bookings
+Authorization: Bearer {{user}}
+
+### 401 bookings/my
+GET {{base}}/bookings/my
+
+### 401 auth/logout
+POST {{base}}/auth/logout
+Content-Type: application/json
+
+{"refreshToken":"{{rotated.response.body.$.refreshToken}}"}
+
+### 404 auth/logout
+POST {{base}}/auth/logout
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"refreshToken":"{{second.response.body.$.refreshToken}}"}
+
+### 200 GET films
+GET {{base}}/films
+
+### 200 GET halls
+GET {{base}}/halls
+
+### 200 GET bookings
+GET {{base}}/bookings
+Authorization: Bearer {{admin}}
+
+### 400 POST films
+POST {{base}}/films
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{}
+
+### 400 POST films
+POST {{base}}/films
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"title":5,"durationMinutes":169,"releaseYear":2014}
+
+### 201 POST films
+# @name film
+POST {{base}}/films
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"title":"Interstellar","durationMinutes":169,"releaseYear":2014}
+
+### 200 GET films/{{filmId}}
+GET {{base}}/films/{{filmId}}
+
+### 400 PATCH films/{{filmId}}
+PATCH {{base}}/films/{{filmId}}
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"title":1}
+
+### 200 PATCH films/{{filmId}}
+PATCH {{base}}/films/{{filmId}}
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"title":"Arrival"}
+
+### 400 POST halls
+POST {{base}}/halls
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{}
+
+### 400 POST halls
+POST {{base}}/halls
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"name":"Blue","rows":0,"seatsPerRow":5}
+
+### 201 POST halls
+# @name hall
+POST {{base}}/halls
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"name":"Blue","rows":3,"seatsPerRow":5}
+
+### 409 POST halls
+POST {{base}}/halls
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"name":"Blue","rows":3,"seatsPerRow":5}
+
+### 200 GET halls/{{hallId}}
+GET {{base}}/halls/{{hallId}}
+
+### 400 POST showings
+POST {{base}}/showings
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"filmId":"{{filmId}}","hallId":"{{hallId}}","startsAt":"2099-05-20T15:00:00Z","price":0}
+
+### 400 POST showings
+POST {{base}}/showings
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"filmId":"{{filmId}}","hallId":"{{hallId}}","startsAt":"bad","price":120}
+
+### 400 POST showings
+POST {{base}}/showings
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"filmId":"{{filmId}}","hallId":"{{hallId}}","startsAt":"2000-01-01T00:00:00Z","price":120}
+
+### 400 POST showings
+POST {{base}}/showings
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"filmId":"{{missing}}","hallId":"{{hallId}}","startsAt":"2099-05-20T15:00:00Z","price":120}
+
+### 400 POST showings
+POST {{base}}/showings
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"filmId":"{{filmId}}","hallId":"{{missing}}","startsAt":"2099-05-20T15:00:00Z","price":120}
+
+### 201 POST showings
+# @name show
+POST {{base}}/showings
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"filmId":"{{filmId}}","hallId":"{{hallId}}","startsAt":"2099-05-20T15:00:00Z","price":120}
+
+### 200 GET showings
+GET {{base}}/showings
+
+### 200 GET showings?filmId={{filmId}}&date=2099-05-20
+GET {{base}}/showings?filmId={{filmId}}&date=2099-05-20
+
+### 400 GET showings?date=bad
+GET {{base}}/showings?date=bad
+
+### 200 GET showings/{{showId}}
+GET {{base}}/showings/{{showId}}
+
+### 409 DELETE films/{{filmId}}
+DELETE {{base}}/films/{{filmId}}
+Authorization: Bearer {{admin}}
+
+### 409 DELETE halls/{{hallId}}
+DELETE {{base}}/halls/{{hallId}}
+Authorization: Bearer {{admin}}
+
+### 200 GET showings/{{showId}}/seats
+GET {{base}}/showings/{{showId}}/seats
+
+### 400 POST showings/{{showId}}/bookings
+POST {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[]}
+
+### 400 POST showings/{{showId}}/bookings
+POST {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[{"row":1,"seat":2},{"row":1,"seat":2}]}
+
+### 400 POST showings/{{showId}}/bookings
+POST {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[{"row":1}]}
+
+### 400 POST showings/{{showId}}/bookings
+POST {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[{"row":4,"seat":2}]}
+
+### 400 POST showings/{{showId}}/bookings
+POST {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[{"row":1,"seat":6}]}
+
+### 400 POST showings/{{showId}}/bookings
+POST {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[{"row":0,"seat":2}]}
+
+### 400 POST showings/{{showId}}/bookings
+POST {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[{"row":1,"seat":1.1}]}
+
+### 401 showings/{{showId}}/bookings
+POST {{base}}/showings/{{showId}}/bookings
+Content-Type: application/json
+
+{"seats":[{"row":1,"seat":1}]}
+
+### 201 POST showings/{{showId}}/bookings
+# @name order
+POST {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[{"row":1,"seat":2},{"row":1,"seat":3}]}
+
+### 409 POST showings/{{showId}}/bookings
+POST {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[{"row":1,"seat":2},{"row":2,"seat":1}]}
+
+### 200 GET showings/{{showId}}/bookings
+GET {{base}}/showings/{{showId}}/bookings
+Authorization: Bearer {{admin}}
+
+### 200 GET showings/{{showId}}/seats
+GET {{base}}/showings/{{showId}}/seats
+
+### 200 GET bookings
+GET {{base}}/bookings
+Authorization: Bearer {{admin}}
+
+### 200 bookings/my
+GET {{base}}/bookings/my
+Authorization: Bearer {{user}}
+
+### 403 bookings/{{orderId}}
+DELETE {{base}}/bookings/{{orderId}}
+Authorization: Bearer {{other}}
+
+### 401 bookings/{{orderId}}
+DELETE {{base}}/bookings/{{orderId}}
+
+### 204 DELETE bookings/{{orderId}}
+DELETE {{base}}/bookings/{{orderId}}
+Authorization: Bearer {{user}}
+
+### 200 GET showings/{{showId}}/seats
+GET {{base}}/showings/{{showId}}/seats
+
+### 404 GET films/{{missing}}
+GET {{base}}/films/{{missing}}
+
+### 404 GET halls/{{missing}}
+GET {{base}}/halls/{{missing}}
+
+### 404 GET showings/{{missing}}
+GET {{base}}/showings/{{missing}}
+
+### 404 GET showings/{{missing}}/seats
+GET {{base}}/showings/{{missing}}/seats
+
+### 404 GET showings/{{missing}}/bookings
+GET {{base}}/showings/{{missing}}/bookings
+Authorization: Bearer {{admin}}
+
+### 404 PATCH films/{{missing}}
+PATCH {{base}}/films/{{missing}}
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"title":"A"}
+
+### 404 POST showings/{{missing}}/bookings
+POST {{base}}/showings/{{missing}}/bookings
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"seats":[{"row":1,"seat":2},{"row":1,"seat":3}]}
+
+### 404 DELETE films/{{missing}}
+DELETE {{base}}/films/{{missing}}
+Authorization: Bearer {{admin}}
+
+### 404 DELETE halls/{{missing}}
+DELETE {{base}}/halls/{{missing}}
+Authorization: Bearer {{admin}}
+
+### 404 DELETE bookings/{{missing}}
+DELETE {{base}}/bookings/{{missing}}
+Authorization: Bearer {{user}}
+
+### 201 POST films
+# @name extraFilm
+POST {{base}}/films
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"title":"Interstellar","durationMinutes":169,"releaseYear":2014}
+
+### 204 DELETE films/{{extraFilmId}}
+DELETE {{base}}/films/{{extraFilmId}}
+Authorization: Bearer {{admin}}
+
+### 201 POST halls
+# @name extraHall
+POST {{base}}/halls
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"name":"Gold","rows":3,"seatsPerRow":5}
+
+### 204 DELETE halls/{{extraHallId}}
+DELETE {{base}}/halls/{{extraHallId}}
+Authorization: Bearer {{admin}}
+
+### 204 auth/logout
+POST {{base}}/auth/logout
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"refreshToken":"{{rotated.response.body.$.refreshToken}}"}
+
+### 404 auth/logout
+POST {{base}}/auth/logout
+Authorization: Bearer {{user}}
+Content-Type: application/json
+
+{"refreshToken":"{{rotated.response.body.$.refreshToken}}"}
+
+### 401 auth/refresh
+POST {{base}}/auth/refresh
+Content-Type: application/json
+
+{"refreshToken":"{{rotated.response.body.$.refreshToken}}"}
+
+### 401 invalid bearer
+GET {{base}}/auth/me
+Authorization: Bearer invalid
+
+### 401 wrong scheme
+GET {{base}}/auth/me
+Authorization: Basic invalid
+
+### 401 wrong password
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"email":"viewer@example.org","password":"bad"}
